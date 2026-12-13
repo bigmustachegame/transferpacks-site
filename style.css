@@ -20,4 +20,5 @@ h2{font-size:20px;margin:32px 0 8px}
 .cold b{color:#6cc4ff}.warm b{color:#f0a800}.hot b{color:#ff5a3c}.sealed b{color:#e8c25a}.packed b{color:#3ddc84}
 .links{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
 .links a{background:var(--panel);border:1px solid #232631;border-radius:8px;padding:8px 14px;text-decoration:none;color:var(--text)}
+.links a.yt{display:inline-flex;align-items:center;gap:8px;font-weight:600}
 footer{max-width:880px;margin:0 auto;padding:24px 20px 40px;color:var(--muted);font-size:13px;border-top:1px solid #1d2029}
