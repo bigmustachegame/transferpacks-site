@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Connect TikTok | TransferPacks</title>
+<link rel="icon" href="favicon.png">
+<link rel="stylesheet" href="style.css">
+<style>
+.connect{background:var(--panel);border:1px solid #232631;border-radius:12px;padding:24px;max-width:520px;margin:28px 0}
+.btn{display:inline-block;background:var(--amber);color:#0b0c10;font-weight:700;border-radius:8px;padding:12px 22px;text-decoration:none}
+.btn:hover{filter:brightness(1.08)}
+.steps{color:var(--muted);padding-left:20px}
+.note{color:var(--muted);font-size:14px}
+</style>
+</head>
+<body>
+<header><img src="logo.jpg" alt="TransferPacks logo"><div class="brand">TRANSFER<span>PACKS</span></div>
+<nav><a href="index.html">Home</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a></nav></header>
+<main>
+<h1>Connect TikTok</h1>
+<p class="lead">Authorize the TransferPacks publisher to post to the TikTok account @transferpack.</p>
+<div class="connect">
+<ol class="steps">
+<li>Press the button and log in to TikTok as the account owner.</li>
+<li>Approve the requested access (basic profile, upload and publish video).</li>
+<li>You come back to this site and the connection is finished.</li>
+</ol>
+<p><a class="btn" id="go" href="#">Connect TikTok</a></p>
+<p class="note">Only TransferPacks' own account is connected. No password is shared with this site, and the access can be revoked in TikTok under Settings, Security and permissions, Apps and services.</p>
+</div>
+</main>
+<footer>© 2026 TransferPacks. See the <a href="privacy.html">Privacy Policy</a> and <a href="terms.html">Terms</a>.</footer>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search);
+  var safe = /^[A-Za-z0-9_-]{1,100}$/;
+  // Client key: ?ck= (production key), default is the sandbox key.
+  var ck = q.get("ck");
+  if (!ck || !safe.test(ck)) ck = "sbawrdhghz41zie48c";
+  // State: ?state= when a local helper made one (local-<port>-<random>), else a random one.
+  var state = q.get("state");
+  if (!state || !safe.test(state)) {
+    var a = new Uint8Array(16);
+    crypto.getRandomValues(a);
+    state = "web-" + Array.prototype.map.call(a, function (b) { return b.toString(16).padStart(2, "0"); }).join("");
+  }
+  var redirect = location.origin + location.pathname.replace(/connect\.html$/, "") + "tiktok-callback.html";
+  var url = "https://www.tiktok.com/v2/auth/authorize/?" + new URLSearchParams({
+    client_key: ck,
+    scope: "user.info.basic,video.upload,video.publish",
+    response_type: "code",
+    redirect_uri: redirect,
+    state: state
+  }).toString();
+  document.getElementById("go").href = url;
+})();
+</script>
+</body>
+</html>

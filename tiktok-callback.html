@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>TikTok connected | TransferPacks</title>
+<link rel="icon" href="favicon.png">
+<link rel="stylesheet" href="style.css">
+<style>
+.connect{background:var(--panel);border:1px solid #232631;border-radius:12px;padding:24px;max-width:520px;margin:28px 0}
+.steps{list-style:none;padding:0;margin:0}
+.steps li{padding:6px 0;color:var(--muted)}
+.steps li.done{color:var(--text)}
+.steps li.done::before{content:"\2713\00a0";color:#3ddc84;font-weight:700}
+.steps li.err{color:#ff5a3c}
+.note{color:var(--muted);font-size:14px}
+</style>
+</head>
+<body>
+<header><img src="logo.jpg" alt="TransferPacks logo"><div class="brand">TRANSFER<span>PACKS</span></div>
+<nav><a href="index.html">Home</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a></nav></header>
+<main>
+<h1 id="title">Connecting TikTok</h1>
+<div class="connect">
+<ul class="steps">
+<li id="s-account">Account step</li>
+<li id="s-local">Finish on the publisher machine</li>
+</ul>
+<p class="note" id="msg"></p>
+</div>
+</main>
+<footer>© 2026 TransferPacks. See the <a href="privacy.html">Privacy Policy</a> and <a href="terms.html">Terms</a>.</footer>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search);
+  var code = q.get("code"), state = q.get("state") || "", error = q.get("error");
+  var title = document.getElementById("title"), msg = document.getElementById("msg");
+  var sAcc = document.getElementById("s-account"), sLoc = document.getElementById("s-local");
+  if (error || !code) {
+    title.textContent = "TikTok was not connected";
+    sAcc.className = "err";
+    sAcc.textContent = "Authorization failed" + (error ? ": " + error : ": no code received");
+    sLoc.style.display = "none";
+    var d = q.get("error_description");
+    msg.textContent = d || "Go back to the connect page and try again.";
+    return;
+  }
+  title.textContent = "TikTok connected";
+  sAcc.className = "done";
+  sAcc.textContent = "Account step done";
+  // A local helper sets state local-<port>-<random>: hand the code over by a top-level navigation to the loopback address (no fetch, the secret stays on that machine).
+  var m = /^local-(\d{2,5})-[A-Za-z0-9_-]+$/.exec(state);
+  var port = m ? Number(m[1]) : 0;
+  if (m && port >= 1024 && port <= 65535) {
+    sLoc.textContent = "Handing over to the local publisher on port " + port + "...";
+    msg.textContent = "If nothing happens, start the TikTok auth script on this computer and authorize again.";
+    location.replace("http://127.0.0.1:" + port + "/cb?code=" + encodeURIComponent(code) + "&state=" + encodeURIComponent(state));
+    return;
+  }
+  sLoc.style.display = "none";
+  msg.textContent = "You can close this page.";
+})();
+</script>
+</body>
+</html>
