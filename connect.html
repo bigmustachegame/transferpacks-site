@@ -52,7 +52,8 @@
     scope: "user.info.basic,video.upload,video.publish",
     response_type: "code",
     redirect_uri: redirect,
-    state: state
+    state: state,
+    disable_auto_auth: "1"
   }).toString();
   document.getElementById("go").href = url;
 })();
