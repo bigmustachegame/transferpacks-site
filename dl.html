@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>TransferPacks: reels</title>
+<style>
+:root{color-scheme:dark;--red:#d90429}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#0d0d0f;color:#f2f2f2;font:16px/1.5 -apple-system,system-ui,sans-serif}
+header{padding:18px 16px;border-bottom:4px solid var(--red)}
+h1{font-size:28px;line-height:1.1;margin:0 0 6px}
+header p{margin:0;color:#bbb;font-size:15px}
+main{max-width:720px;margin:0 auto;padding:16px;display:grid;gap:14px}
+article{display:grid;grid-template-columns:110px minmax(0,1fr);gap:14px;background:#18181b;border-radius:12px;padding:12px}
+img{width:110px;aspect-ratio:9/16;object-fit:cover;border-radius:8px;background:#000}
+h2{font-size:20px;line-height:1.15;margin:0}
+.m{margin:4px 0 10px;color:#aaa;font-size:14px}
+button{display:block;width:100%;min-height:46px;margin-bottom:8px;border:0;border-radius:10px;font:600 16px -apple-system,system-ui,sans-serif;color:#fff;background:var(--red);cursor:pointer}
+button.alt{background:#333}button.ok{background:#1b7f3b}
+#msg{padding:16px;color:#bbb}
+</style>
+</head>
+<body>
+<header><h1>Reels: elle paylaş</h1><p>"Fotoğraflara kaydet" → açılan menüde "Videoyu Kaydet". Sonra caption'ı kopyala, Instagram'da yapıştır.</p></header>
+<main id="list"><div id="msg">Yükleniyor…</div></main>
+<script>
+{
+const STATE = "https://raw.githubusercontent.com/bigmustachegame/feedcast/main/state/transferpacks.json";
+const CDN = "https://raw.githubusercontent.com/bigmustachegame/feedcast-cdn/main/";
+const DAYS = 3;
+const SKIP = new Set(["20261214-tp0533ce"]); // duplicate Osimhen, already removed from the platforms
+const slug = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ı/g, "i").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const cache = new Map();
+
+async function getFile(p) {
+  if (cache.has(p.id)) return cache.get(p.id);
+  const r = await fetch(CDN + p.id + "/reel.mp4");
+  if (!r.ok) throw new Error("video yok (" + r.status + ")");
+  const f = new File([await r.blob()], p.file, { type: "video/mp4" });
+  cache.set(p.id, f);
+  return f;
+}
+async function save(p, b) {
+  const label = b.textContent;
+  try {
+    if (!cache.has(p.id)) {
+      b.textContent = "İndiriliyor…";
+      await getFile(p);
+    }
+    const f = cache.get(p.id);
+    if (navigator.canShare && navigator.canShare({ files: [f] })) {
+      try { await navigator.share({ files: [f] }); b.textContent = "Kaydedildi ✓"; b.classList.add("ok"); }
+      catch (e) {
+        if (e.name === "NotAllowedError") b.textContent = "Hazır: tekrar bas";
+        else b.textContent = label;
+      }
+    } else {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(f); a.download = p.file; document.body.append(a); a.click(); a.remove();
+      b.textContent = "İndirildi ✓"; b.classList.add("ok");
+    }
+  } catch (e) { b.textContent = "Hata: " + e.message; }
+}
+async function copy(p, b) {
+  try { await navigator.clipboard.writeText(p.caption); b.textContent = "Kopyalandı ✓"; b.classList.add("ok"); }
+  catch { b.textContent = "Kopyalanamadı"; }
+}
+function card(p) {
+  const el = document.createElement("article");
+  const img = document.createElement("img"); img.src = CDN + p.id + "/cover.jpg"; img.alt = ""; img.loading = "lazy";
+  const box = document.createElement("div");
+  const h = document.createElement("h2"); h.textContent = p.title;
+  const m = document.createElement("p"); m.className = "m"; m.textContent = p.fromClub + " → " + p.toClub + " · " + new Date(p.postedAt).toLocaleString("tr-TR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  const s = document.createElement("button"); s.textContent = "Fotoğraflara kaydet"; s.onclick = () => save(p, s);
+  const c = document.createElement("button"); c.className = "alt"; c.textContent = "Caption'ı kopyala"; c.onclick = () => copy(p, c);
+  box.append(h, m, s, c); el.append(img, box);
+  return el;
+}
+fetch(STATE, { cache: "no-store" }).then((r) => r.json()).then((st) => {
+  const since = Date.now() - DAYS * 86400000;
+  const posts = st.posts.filter((p) => !p.deleted && !SKIP.has(p.id) && !/-c\d+$/.test(p.id) && Date.parse(p.postedAt) >= since).reverse();
+  const list = document.getElementById("list");
+  list.textContent = "";
+  if (!posts.length) { list.innerHTML = '<div id="msg">Son 3 günde reel yok.</div>'; return; }
+  for (const p of posts) {
+    const pack = st.posts.filter((q) => q.id.startsWith(p.id + "-c")).map((q) => q.player);
+    p.title = [p.player, ...pack].join(" + ");
+    p.file = slug([p.player, ...pack].join(" ") + " " + p.toClub) + ".mp4";
+    list.append(card(p));
+  }
+}).catch((e) => { document.getElementById("msg").textContent = "Liste alınamadı: " + e.message; });
+}
+</script>
+</body>
+</html>
